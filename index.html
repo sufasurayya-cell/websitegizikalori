@@ -1,0 +1,103 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light"><title>Catatan Gizi Harian</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#2f4a3a;--bg:#faf8ec;--card:#fff;--line:#dfe7cf;--main:#4d6b55}
+html,body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.btn{background:var(--main);color:#fff;border-radius:10px;padding:8px 14px;font-weight:600}.btn:disabled{opacity:.5}
+.tab{padding:8px 14px;border-radius:999px;font-weight:600;background:#e9efd9}.tab.on{background:var(--main);color:#fff}
+input,select{border:1px solid #cfd9bd;border-radius:8px;padding:6px 8px;width:100%;background:#fff;color:var(--ink)}
+label{font-size:12px;font-weight:600;display:block;margin-bottom:2px}.mut{color:#6b7f6f;font-size:13px}
+.cv{position:relative;height:240px}.big{font-size:22px;font-weight:700}</style></head>
+<body class="min-h-screen"><div class="max-w-5xl mx-auto p-4 space-y-4">
+<header class="flex flex-wrap items-center justify-between gap-2"><h1 class="text-2xl font-bold">🍚 Catatan Gizi Harian</h1><span id="st" class="mut"></span></header>
+<nav class="flex flex-wrap gap-2"><button class="tab on" data-v="dash">📊 Dasbor</button><button class="tab" data-v="input" id="tin" hidden>📷 Input Makanan</button><button class="tab" data-v="week">📅 Hasil Mingguan</button></nav>
+<div id="msg" class="card mut" hidden></div>
+
+<section id="v-dash" class="space-y-4">
+ <div class="card"><div class="font-bold mb-2">Profil</div><div id="prof" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div></div>
+ <div id="own" class="card" hidden><div class="font-bold mb-2">✏️ Perbarui profil & BB mingguan</div>
+  <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+   <div><label>Kelamin</label><select id="pg"><option value="female">Perempuan</option><option value="male">Laki-laki</option></select></div>
+   <div><label>Umur</label><input id="pa" type="number"></div><div><label>Tinggi (cm)</label><input id="ph" type="number"></div>
+   <div><label>Aktivitas</label><select id="pc"><option value="1.2">Sangat ringan</option><option value="1.375">Ringan</option><option value="1.55">Sedang</option><option value="1.725">Berat</option></select></div>
+   <div><label>Minggu ke-</label><select id="ws"></select></div><div><label>BB (kg)</label><input id="wk" type="number" step="0.1"></div>
+  </div><button class="btn mt-3" id="sp">Simpan</button></div>
+ <div class="grid md:grid-cols-2 gap-4"><div class="card"><div class="font-bold">Berat badan per minggu</div><div class="cv"><canvas id="c1"></canvas></div></div>
+ <div class="card"><div class="font-bold">Rata-rata kalori vs kebutuhan (kkal/hari)</div><div class="cv"><canvas id="c2"></canvas></div></div></div>
+ <div class="card"><div class="font-bold mb-1">Ringkasan 5 minggu</div><div id="ov" class="overflow-x-auto"></div></div>
+</section>
+
+<section id="v-input" class="card space-y-3" hidden><div class="font-bold">Catat makanan</div>
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+  <div><label>Tanggal</label><input id="fd" type="date"></div><div><label>Jam</label><input id="ft" type="time"></div>
+  <div><label>Waktu makan</label><select id="fc"><option>Sarapan</option><option>Makan Siang</option><option>Makan Malam</option><option>Camilan</option></select></div>
+  <div><label>Nama makanan</label><input id="fn"></div>
+  <div><label>Kalori (kkal)</label><input id="fk" type="number"></div><div><label>Karbo (g)</label><input id="fb" type="number"></div>
+  <div><label>Protein (g)</label><input id="fp" type="number"></div><div><label>Lemak (g)</label><input id="ff" type="number"></div></div>
+ <div class="flex flex-wrap items-center gap-2"><input id="fi" type="file" accept="image/*" class="max-w-xs"><img id="fv" class="w-14 h-14 rounded-lg object-cover" hidden>
+  <button class="tab" id="ai" type="button">✨ Isi otomatis dari foto</button><button class="btn" id="fs" type="button">＋ Simpan catatan</button></div>
+ <div class="font-bold pt-2">Catatan terakhir</div><div id="rec" class="space-y-1"></div></section>
+
+<section id="v-week" class="space-y-4" hidden>
+ <div class="flex items-center gap-2"><label class="m-0">Pilih minggu</label><select id="wsel" class="max-w-xs"></select></div>
+ <div id="wk-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+ <div class="card"><div class="font-bold mb-1">Penjelasan</div><div id="ex" class="space-y-2 text-sm"></div></div>
+ <div class="grid md:grid-cols-2 gap-4"><div class="card"><div class="font-bold">Kalori harian vs kebutuhan</div><div class="cv"><canvas id="c3"></canvas></div></div>
+ <div class="card"><div class="font-bold">Komposisi kalori (karbo/protein/lemak)</div><div class="cv"><canvas id="c4"></canvas></div></div></div>
+ <div class="card"><div class="font-bold mb-2">Yang dikonsumsi minggu ini</div><div id="fl" class="overflow-x-auto"></div></div>
+</section></div>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),ST=new Date('2026-10-30T00:00'),DAY=864e5;
+const wi=d=>Math.floor((new Date(d+'T00:00')-ST)/(7*DAY)),f2=d=>d.toLocaleDateString('id-ID',{day:'numeric',month:'short'}),wr=w=>f2(new Date(+ST+w*7*DAY))+' – '+f2(new Date(+ST+(w*7+6)*DAY));
+const td=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},n0=x=>Math.round(x).toLocaleString('id-ID');
+let S={p:{g:'female',age:19,h:155,act:1.375},w:{},f:[]},P={},PW={},OWN=false,db=null,ch={},img=null,file=null,view='dash';
+const actN={1.2:'Sangat ringan',1.375:'Ringan',1.55:'Sedang',1.725:'Berat'};
+function flash(t){$('st').textContent=t;setTimeout(()=>{if($('st').textContent==t)$('st').textContent=''},2500)}
+function wOf(w){for(let k=w;k>=0;k--)if(S.w[k]!=null)return +S.w[k];const ks=Object.keys(S.w).map(Number).sort((a,b)=>a-b);return ks.length?+S.w[ks[0]]:60}
+const bmr=w=>10*w+6.25*S.p.h-5*S.p.age+(S.p.g=='male'?5:-161),nW=()=>Math.max(4,wi(td()),...S.f.map(f=>wi(f.d)),...Object.keys(S.w).map(Number))+1;
+function stats(w){const fs=S.f.filter(f=>wi(f.d)==w),days=[...new Set(fs.map(f=>f.d))].sort(),sm=k=>fs.reduce((a,f)=>a+f[k],0),wg=wOf(w);return{fs,days,k:sm('k'),cb:sm('cb'),p:sm('p'),fa:sm('fa'),avg:days.length?sm('k')/days.length:0,wg,tdee:bmr(wg)*S.p.act}}
+function bmiCat(b){return b<18.5?'Kurus':b<23?'Normal':b<25?'Kelebihan berat':b<30?'Obesitas I':'Obesitas II'}
+function mk(id,cfg){if(ch[id])ch[id].destroy();const c=$(id);if(c&&window.Chart)ch[id]=new Chart(c,cfg)}
+const opt={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:12}}}};
+function renderDash(){const w=nW()-1,wg=wOf(w),h=S.p.h/100,b=wg/(h*h),t=bmr(wg)*S.p.act;
+ $('prof').innerHTML=[['Kelamin',S.p.g=='male'?'Laki-laki':'Perempuan'],['Umur',S.p.age+' th'],['Tinggi',S.p.h+' cm'],['BB terakhir',wg+' kg'],['Aktivitas',actN[S.p.act]||S.p.act],['IMT',b.toFixed(1)+' ('+bmiCat(b)+')'],['Kebutuhan kalori',n0(t)+' kkal/hari'],['BMR',n0(bmr(wg))+' kkal']].map(x=>`<div><div class="mut">${x[0]}</div><div class="big text-lg">${esc(x[1])}</div></div>`).join('');
+ const N=nW(),L=[...Array(N).keys()],lb=L.map(i=>'Mgg '+(i+1)),ss=L.map(stats);
+ mk('c1',{type:'line',data:{labels:lb,datasets:[{label:'BB (kg)',data:L.map(i=>S.w[i]!=null?+S.w[i]:null),borderColor:'#4d6b55',backgroundColor:'#4d6b55',tension:.3,spanGaps:true}]},options:opt});
+ mk('c2',{type:'bar',data:{labels:lb,datasets:[{label:'Rata-rata asupan',data:ss.map(s=>Math.round(s.avg)),backgroundColor:'#9fbf9a'},{type:'line',label:'Kebutuhan (TDEE)',data:ss.map(s=>Math.round(s.tdee)),borderColor:'#d98a7a',backgroundColor:'#d98a7a'}]},options:opt});
+ $('ov').innerHTML='<table class="w-full text-sm"><tr class="text-left mut"><th>Minggu</th><th>Tanggal</th><th>BB</th><th>Perubahan</th><th>Hari tercatat</th><th>Rata-rata kkal</th><th>TDEE</th></tr>'+ss.map((s,i)=>{const d=i>0&&S.w[i]!=null&&S.w[i-1]!=null?S.w[i]-S.w[i-1]:null;return`<tr class="border-t"><td class="py-1">${i+1}</td><td>${wr(i)}</td><td>${S.w[i]??'–'}</td><td>${d==null?'–':(d>0?'+':'')+d.toFixed(1)+' kg'}</td><td>${s.days.length}/7</td><td>${n0(s.avg)}</td><td>${n0(s.tdee)}</td></tr>`}).join('')+'</table>';
+ $('own').hidden=!OWN;if(OWN&&!$('pa').dataset.i){$('pa').dataset.i=1;$('pg').value=S.p.g;$('pa').value=S.p.age;$('ph').value=S.p.h;$('pc').value=S.p.act}
+ $('ws').innerHTML=L.map(i=>`<option value="${i}">${i+1} (${wr(i)})</option>`).join('')}
+function explain(w){const s=stats(w),o=[];if(!s.days.length)return['Belum ada catatan makanan di minggu ini.'];
+ const gap=s.avg-s.tdee,kg=gap*7/7700,cur=S.w[w],prv=w>0?S.w[w-1]:null;
+ o.push(`Tercatat <b>${s.days.length} dari 7 hari</b> dengan total <b>${n0(s.k)} kkal</b>, rata-rata <b>${n0(s.avg)} kkal/hari</b>. Kebutuhan kalorimu (TDEE) sekitar <b>${n0(s.tdee)} kkal/hari</b> (BMR ${n0(bmr(s.wg))} × aktivitas ${S.p.act}), jadi rata-rata asupan ${n0(Math.abs(gap))} kkal ${gap<0?'di bawah':'di atas'} kebutuhan per hari. Rata-rata dihitung dari hari yang tercatat saja.`);
+ if(cur!=null&&prv!=null){const d=cur-prv;o.push(`BB <b>${d<0?'turun':d>0?'naik':'tetap'}${d?' '+Math.abs(d).toFixed(1)+' kg':''}</b> dibanding minggu lalu (${prv} → ${cur} kg).`)}else if(cur!=null)o.push(`BB minggu ini <b>${cur} kg</b>${w==0?' (titik awal pencatatan)':''}.`);else o.push('BB minggu ini belum dicatat.');
+ o.push(`Hitungan teori: selisih ${n0(gap)} kkal/hari × 7 hari ≈ ${kg.toFixed(2)} kg/minggu (1 kg lemak ≈ 7.700 kkal). ${cur!=null&&prv!=null?((cur-prv)*kg>=0&&(Math.abs(cur-prv)<=.5||Math.sign(cur-prv)==Math.sign(kg))?'Ini cukup sejalan dengan perubahan BB-mu.':'Ini tidak sepenuhnya sejalan dengan perubahan BB. Penyebab umum: hari yang tidak tercatat, camilan atau minuman yang belum dicatat, serta fluktuasi air tubuh.'):'Angka ini hanya perkiraan kasar.'} Perubahan BB 0,5–1 kg antar minggu sering hanya fluktuasi harian.`);
+ const kc=s.cb*4+s.p*4+s.fa*9||1,d=s.days.length;o.push(`Komposisi kalori: karbo <b>${Math.round(s.cb*4/kc*100)}%</b>, protein <b>${Math.round(s.p*4/kc*100)}%</b>, lemak <b>${Math.round(s.fa*9/kc*100)}%</b>. Protein rata-rata <b>${(s.p/d).toFixed(0)} g/hari</b> (${(s.p/d/s.wg).toFixed(1)} g per kg BB), karbo ${(s.cb/d).toFixed(0)} g, lemak ${(s.fa/d).toFixed(0)} g per hari.`);return o}
+function renderWeek(){const N=nW();if(!$('wsel').options.length||$('wsel').options.length!=N){$('wsel').innerHTML=[...Array(N).keys()].map(i=>`<option value="${i}">Minggu ${i+1} (${wr(i)})</option>`).join('');$('wsel').value=N-1}
+ const w=+$('wsel').value,s=stats(w),prv=w>0?S.w[w-1]:null,cur=S.w[w];
+ $('wk-stats').innerHTML=[['BB minggu ini',cur!=null?cur+' kg':'–'],['Perubahan',cur!=null&&prv!=null?((cur-prv>0?'+':'')+(cur-prv).toFixed(1)+' kg'):'–'],['Total kalori',n0(s.k)+' kkal'],['Rata-rata/hari',n0(s.avg)+' kkal'],['TDEE',n0(s.tdee)+' kkal'],['Selisih/hari',s.days.length?(s.avg-s.tdee>0?'+':'')+n0(s.avg-s.tdee):'–'],['Protein/hari',s.days.length?(s.p/s.days.length).toFixed(0)+' g':'–'],['Hari tercatat',s.days.length+'/7']].map(x=>`<div class="card"><div class="mut">${x[0]}</div><div class="big">${x[1]}</div></div>`).join('');
+ $('ex').innerHTML=explain(w).map(t=>`<p>${t}</p>`).join('');
+ const ds=[...Array(7).keys()].map(i=>{const d=new Date(+ST+(w*7+i)*DAY);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
+ const dk=ds.map(d=>S.f.filter(f=>f.d==d).reduce((a,f)=>a+f.k,0));
+ mk('c3',{type:'bar',data:{labels:ds.map(d=>f2(new Date(d+'T00:00'))),datasets:[{label:'Asupan (kkal)',data:dk,backgroundColor:'#9fbf9a'},{type:'line',label:'TDEE',data:ds.map(()=>Math.round(s.tdee)),borderColor:'#d98a7a',backgroundColor:'#d98a7a',pointRadius:0}]},options:opt});
+ mk('c4',{type:'doughnut',data:{labels:['Karbo','Protein','Lemak'],datasets:[{data:[s.cb*4,s.p*4,s.fa*9].map(Math.round),backgroundColor:['#e0b04b','#6f9a7a','#d98a7a']}]},options:opt});
+ $('fl').innerHTML=s.fs.length?'<table class="w-full text-sm"><tr class="text-left mut"><th>Tanggal</th><th>Foto</th><th>Waktu</th><th>Makanan</th><th>Kkal</th><th>Karbo</th><th>Prot</th><th>Lemak</th></tr>'+s.fs.sort((a,b)=>(a.d+a.t)<(b.d+b.t)?-1:1).map(f=>`<tr class="border-t"><td class="py-1 pr-2 whitespace-nowrap">${f2(new Date(f.d+'T00:00'))}</td><td class="pr-2">${P[f.i]?`<img src="${P[f.i]}" class="w-9 h-9 object-cover rounded-md">`:'🍽️'}</td><td class="pr-2 whitespace-nowrap">${esc(f.c)} ${esc(f.t)}</td><td class="pr-2">${esc(f.n)}</td><td>${f.k}</td><td>${f.cb}</td><td>${f.p}</td><td>${f.fa}</td></tr>`).join('')+'</table>':'<span class="mut">Belum ada.</span>'}
+function renderRec(){$('rec').innerHTML=[...S.f].sort((a,b)=>(b.d+b.t)<(a.d+a.t)?-1:1).slice(0,8).map(f=>`<div class="flex items-center gap-2 text-sm border-t pt-1"><span class="flex-1">${f2(new Date(f.d+'T00:00'))} ${esc(f.t)} · ${esc(f.n)} · ${f.k} kkal</span><button class="text-red-600" data-del="${f.i}">Hapus</button></div>`).join('')}
+function render(){$('tin').hidden=!OWN;renderDash();renderRec();if(view=='week')renderWeek()}
+async function saveMain(){if(!db)return flash('Penyimpanan tidak tersedia');try{await db.doc('app/main').set(S);flash('Tersimpan ✓')}catch(e){flash('⚠️ Gagal menyimpan')}}
+document.querySelectorAll('.tab[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('.tab[data-v]').forEach(x=>x.classList.toggle('on',x==b));['dash','input','week'].forEach(v=>$('v-'+v).hidden=v!=view);render()});
+$('wsel').onchange=renderWeek;$('ws').onchange=()=>{$('wk').value=S.w[$('ws').value]??''};
+$('sp').onclick=async()=>{S.p={g:$('pg').value,age:+$('pa').value||19,h:+$('ph').value||155,act:+$('pc').value};if($('wk').value!=='')S.w[$('ws').value]=+$('wk').value;await saveMain();render()};
+document.addEventListener('click',async e=>{const i=e.target.dataset?.del;if(i&&OWN&&confirm('Hapus catatan ini?')){S.f=S.f.filter(f=>f.i!=i);await saveMain();render()}});
+$('fi').onchange=e=>{file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=84;c.height=Math.round(84*im.height/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.55);$('fv').src=img;$('fv').hidden=false};im.src=r.result};r.readAsDataURL(file)};
+$('ai').onclick=async()=>{if(!file)return flash('Pilih foto dulu');$('ai').textContent='Menganalisis…';try{const sm=await claude.use('sample');if(!sm)throw 0;const r=await sm.json('Perkirakan makanan pada foto (1 porsi). Balas HANYA JSON: {"n":"nama makanan","k":kalori,"cb":karbo_g,"p":protein_g,"fa":lemak_g}',{images:[file]});$('fn').value=r.n||'';$('fk').value=r.k||'';$('fb').value=r.cb||'';$('fp').value=r.p||'';$('ff').value=r.fa||''}catch(e){flash('Deteksi gagal, isi manual')}$('ai').textContent='✨ Isi otomatis dari foto'};
+$('fs').onclick=async()=>{const n=$('fn').value.trim(),k=+$('fk').value;if(!n||!k)return flash('Isi nama & kalori');const id=Date.now(),d=$('fd').value||td(),f={i:id,d,t:$('ft').value||'12:00',c:$('fc').value,n,k,cb:+$('fb').value||0,p:+$('fp').value||0,fa:+$('ff').value||0};
+ if(img&&db){const w='w'+Math.max(0,wi(d));PW[w]={...(PW[w]||{}),[id]:img};P[id]=img;try{await db.doc('pics/'+w).set(PW[w])}catch(e){flash('Foto gagal disimpan')}}
+ S.f.push(f);await saveMain();['fn','fk','fb','fp','ff','fi'].forEach(i=>$(i).value='');$('fv').hidden=true;img=file=null;render()};
+(async()=>{$('fd').value=td();let to=setTimeout(()=>{$('msg').hidden=false;$('msg').textContent='Data belum bisa dimuat. Buka halaman ini dari akun Claude yang punya akses.'},10000);
+ try{const u=await claude.use('user');OWN=(await u?.isOwner())??false;db=await claude.use('db')}catch(e){}
+ render();if(!db)return;
+ db.doc('app/main').onSnapshot(s=>{clearTimeout(to);$('msg').hidden=true;if(s.exists){S=Object.assign({p:S.p,w:{},f:[]},s.data())}render()},()=>{});
+ db.collection('pics').onSnapshot(q=>{q.docs.forEach(d=>{PW[d.id]=d.data();Object.assign(P,d.data())});render()},()=>{})})();
+</script></body></html>
